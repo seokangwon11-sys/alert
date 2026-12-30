@@ -4,16 +4,11 @@ from datetime import datetime, timezone
 
 SYMBOL = "BTCUSDT"
 INTERVALS = ["1h", "4h"]
-USE_FUTURES = True
 REQUIRE_TREND = True
 VOL_BOOST_PCT = 0.0
 
 WEBHOOK_URL = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
-BINANCE_URL = (
-    "https://fapi.binance.com/fapi/v1/klines"
-    if USE_FUTURES
-    else "https://api.binance.com/api/v3/klines"
-)
+BYBIT_KLINE_URL = "https://api.bybit.com/v5/market/kline"
 
 
 def send_discord(text: str):
@@ -24,14 +19,23 @@ def send_discord(text: str):
     r.raise_for_status()
 
 
-def fetch_closed_klines(interval: str, limit: int = 5):
+def fetch_closed_klines(interval: str, limit: int = 6):
+    tf_map = {"1h": "60", "4h": "240"}
     r = requests.get(
-        BINANCE_URL,
-        params={"symbol": SYMBOL, "interval": interval, "limit": limit},
+        BYBIT_KLINE_URL,
+        params={
+            "category": "linear",
+            "symbol": SYMBOL,
+            "interval": tf_map[interval],
+            "limit": limit,
+        },
         timeout=10,
     )
     r.raise_for_status()
-    rows = r.json()[:-1]  # 진행 중 봉 제외
+    data = r.json()
+    rows = data.get("result", {}).get("list", [])
+    # Bybit는 최신 봉이 앞에 오므로 시간순으로 뒤집고, 현재 진행 중인 첫 봉([0] -> 뒤집은 뒤 [-1]) 제외
+    rows = list(reversed(rows))[:-1]
     return [
         {
             "ts": int(row[0]),
@@ -44,7 +48,7 @@ def fetch_closed_klines(interval: str, limit: int = 5):
 
 
 def check_interval(interval: str):
-    candles = fetch_closed_klines(interval, limit=5)
+    candles = fetch_closed_klines(interval, limit=6)
     if len(candles) < 3:
         return
 
