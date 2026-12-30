@@ -25,5 +25,5 @@ jobs:
 
       - name: Run alert script
         env:
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL: ${{ https://discord.com/api/webhooks/1587856020246503604/i1o5iE4c3D_QzC06hKNX6iXnUenbaNPtri_hOVb7uiMfh15yAouGYmMRpC-kePiBUoSj }}
         run: python btc_vol_once.py
